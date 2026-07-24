@@ -1955,6 +1955,8 @@ static const struct rtl8365mb_family_info rtl8365mb_family_c = {
 static const struct rtl8365mb_family_info rtl8365mb_family_d __maybe_unused = {
 	.family = RTL8365MB_FAMILY_D,
 	.ext_config_forcemode = rtl8365mb_d_ext_config_forcemode,
+	.vlan_4k_read = rtl8365mb_d_vlan_4k_read,
+	.vlan_4k_write = rtl8365mb_d_vlan_4k_write,
 };
 
 static void rtl8365mb_phylink_get_caps(struct dsa_switch *ds, int port,
@@ -2376,8 +2378,27 @@ static int rtl8365mb_port_vlan_filtering(struct dsa_switch *ds, int port,
 	if (ret)
 		goto undo_set_framefilter;
 
+	switch (rtl8365mb_get_family(priv)) {
+	case RTL8365MB_FAMILY_D:
+		mutex_lock(&priv->vlan_lock);
+		ret = rtl8365mb_d_vlan_4k_refresh_ivl(ds, port, vlan_filtering);
+		mutex_unlock(&priv->vlan_lock);
+		if (ret)
+			goto undo_egress_mode;
+		break;
+	case RTL8365MB_FAMILY_C:
+		break;
+	}
+
 	return ret;
 
+undo_egress_mode:
+	/* DSA calls this operation for an actual state transition, so the
+	 * previous mode corresponds to the opposite filtering state.
+	 */
+	(void)rtl8365mb_port_set_vlan_egress_mode(priv, port,
+		vlan_filtering ? RTL8365MB_VLAN_EGRESS_MODE_REAL_KEEP :
+				 RTL8365MB_VLAN_EGRESS_MODE_ORIGINAL);
 undo_set_framefilter:
 	if (prev_accepted_frame != accepted_frame)
 		rtl8365mb_vlan_port_set_framefilter(priv, port,
@@ -2389,8 +2410,7 @@ undo_transparent:
 	 * that case, any failure here aborts the entire switch initialization.
 	 *
 	 * VLAN_INGRESS and VLAN_EGRESS_TRANSPARENT states are directly derived
-	 * from vlan_filtering. That way, we can simply undo it without
-	 * checking the current HW state as we do with VLAN_EGRESS_MODE.
+	 * from vlan_filtering, so they can be restored to the opposite state.
 	 */
 	dsa_switch_for_each_port(dp, ds) {
 		if (configured_ports & BIT(dp->index))
@@ -2509,6 +2529,20 @@ static int rtl8365mb_vlan_setup(struct dsa_switch *ds)
 	struct realtek_priv *priv = ds->priv;
 	struct dsa_port *dp;
 	int ret;
+
+	switch (rtl8365mb_get_family(priv)) {
+	case RTL8365MB_FAMILY_D:
+		/* The reset leaves the empty family D VLAN table in SVL. */
+		mutex_lock(&priv->vlan_lock);
+		bitmap_zero(priv->vlan_4k_used, VLAN_N_VID);
+		priv->vlan_4k_ivl = false;
+		priv->vlan_4k_ivl_valid = true;
+		priv->vlan_4k_ivl_flush_pending = false;
+		mutex_unlock(&priv->vlan_lock);
+		break;
+	case RTL8365MB_FAMILY_C:
+		break;
+	}
 
 	dsa_switch_for_each_available_port(dp, ds) {
 		/* Disable vlan-filtering for all ports */
