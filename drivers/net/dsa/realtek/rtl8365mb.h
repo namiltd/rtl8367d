@@ -67,4 +67,10 @@ struct rtl8365mb_family_info {
 const struct rtl8365mb_family_info *
 rtl8365mb_get_family_info(const struct realtek_priv *priv);
 
+static inline enum rtl8365mb_family
+rtl8365mb_get_family(const struct realtek_priv *priv)
+{
+	return rtl8365mb_get_family_info(priv)->family;
+}
+
 #endif /* _REALTEK_RTL8365MB_H */
