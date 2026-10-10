@@ -20,7 +20,7 @@ struct rtl8365mb_l2_mc;
  * struct rtl8365mb_family_info - family-specific data and operations
  * @family: silicon family identifier
  * @jam_table: family-specific initialization jam table, or NULL if the
- *	family needs none
+ *	family needs none (family D)
  * @jam_size: number of entries in @jam_table, 0 if @jam_table is NULL
  * @ext_config_forcemode: program an external interface force-mode register
  * @vlan_4k_read: read a 4K VLAN table entry
