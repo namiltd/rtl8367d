@@ -86,7 +86,9 @@ struct realtek_priv {
 	 * create/update it. l2_(add|del)_uc uses a single table op and,
 	 * internally, it might not need this lock. However, altering FDB
 	 * may still collide, as well as l2_flush, with fdb_dump iterating
-	 * over FDB.
+	 * over FDB. On the RTL8367S-VB (family D), l2_del_uc also looks the
+	 * entry up before writing it, as two separate table queries, so it
+	 * does depend on this lock.
 	 */
 	struct mutex		l2_lock;
 	struct mii_bus		*user_mii_bus;
@@ -173,9 +175,9 @@ struct realtek_ops {
 	int	(*l2_get_next_uc)(struct realtek_priv *priv, u16 *addr,
 				  int port, struct realtek_fdb_entry *entry);
 	int	(*l2_add_mc)(struct realtek_priv *priv, int port,
-			     const unsigned char addr[ETH_ALEN], u16 vid);
+			     const unsigned char addr[ETH_ALEN], bool is_bridge_db, u16 vid);
 	int	(*l2_del_mc)(struct realtek_priv *priv, int port,
-			     const unsigned char addr[ETH_ALEN], u16 vid);
+			     const unsigned char addr[ETH_ALEN], bool is_bridge_db, u16 vid);
 	int	(*l2_flush)(struct realtek_priv *priv, int port, u16 vid);
 	int	(*phy_read)(struct realtek_priv *priv, int phy, int regnum);
 	int	(*phy_write)(struct realtek_priv *priv, int phy, int regnum,
