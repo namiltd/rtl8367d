@@ -26,6 +26,7 @@ struct rtl8365mb_l2_mc;
  * @vlan_4k_read: read a 4K VLAN table entry
  * @vlan_4k_write: write a 4K VLAN table entry
  * @vlan_port_get_pvid: read a port PVID
+ * @vlan_port_reset_pvid: restore a port PVID to its default, or NULL if no reset is needed
  * @vlan_pvid_port_set: add a port to a PVID
  * @vlan_pvid_port_clear: remove a port from a PVID
  * @l2_entry_size: number of words in an L2 table entry
@@ -50,6 +51,7 @@ struct rtl8365mb_family_info {
 			     const struct rtl8365mb_vlan4k *vlan4k);
 	int (*vlan_port_get_pvid)(struct realtek_priv *priv, int port,
 				  u16 *pvid);
+	int (*vlan_port_reset_pvid)(struct realtek_priv *priv, int port);
 	int (*vlan_pvid_port_set)(struct dsa_switch *ds, int port, u16 vid,
 				  struct netlink_ext_ack *extack);
 	int (*vlan_pvid_port_clear)(struct dsa_switch *ds, int port, u16 vid);
