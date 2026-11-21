@@ -2189,6 +2189,8 @@ static const struct rtl8365mb_family_info rtl8365mb_family_d __maybe_unused = {
 	.l2_uc_to_data = rtl8365mb_d_l2_uc_to_data,
 	.l2_data_to_mc = rtl8365mb_d_l2_data_to_mc,
 	.l2_mc_to_data = rtl8365mb_d_l2_mc_to_data,
+	.qos_iprio_to_hw = rtl8365mb_d_qos_iprio_to_hw,
+	.qos_hw_to_iprio = rtl8365mb_d_qos_hw_to_iprio,
 };
 
 static void rtl8365mb_phylink_get_caps(struct dsa_switch *ds, int port,
